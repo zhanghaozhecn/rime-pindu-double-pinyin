@@ -1,11 +1,12 @@
 -- pin_processor.lua — 0/9/8/7/6 固定首选键（拼读双拼本机功能）
 -- 固定候选写 pin_candidates.tsv（编码首列 + 位次列: 首选/次选/第三...），
 -- 由 pin_filter.lua 按位次全局重排——固定优先，不被候选排序/自动调频打乱。
--- 键位语义（2026-11-21 终版定案；2026-12-07 目标候选改页相对）：
+-- 键位语义（2026-11-21 终版定案；2026-12-07 目标候选改页相对 + 0 键收窄）：
 --   目标候选一律相对"当前显示页"计——翻页后按 6-0 = 固定当前页显示的
 --   1~5 位（与 1~5 数字选重同页基准）；页内位次不存在 → 吞键不动作。
---   0 = 切换键——无固定首选 → 固定当前页第 1 候选为首选并上屏；
---       已有固定首选 → 解除（清空首选位，不上屏；解除与页无关）。
+--   0 = 切换键（仅第 1 页生效）——第 1 页且首选位已有固定 → 解除（清空
+--       首选位，不上屏）；其余情况一律固定当前页第 1 位并上屏（第二页
+--       按 0 = 固定全量第 6 位，即第二页显示的第 1 位）。
 --   9/8/7/6 = 固定（替换）——把当前页第 2/3/4/5 候选固定为首选并上屏，
 --       已有固定首选时直接替换（不解除）。
 --   次选及以后列仅手动编辑文件，键不触碰。
@@ -23,8 +24,8 @@ local DEFAULT_HEADER = table.concat({
     "# 行格式: 编码<TAB>首选<TAB>次选<TAB>第三...（列号 = 候选展示位次，",
     "#   空列 = 该位未固定，行内空列原样保留）",
     "#   目标候选相对当前显示页计：翻页后按 6-0 = 当前页显示的 1~5 位；",
-    "#   0 = 切换键：无固定 → 固定当前页第 1 候选为首选并上屏；",
-    "#       已有固定 → 解除（清空首选列，不上屏，与页无关）",
+    "#   0 = 切换键：第 1 页且首选位已有固定 → 解除（清空首选列，不上屏）；",
+    "#       其余情况固定当前页第 1 位并上屏（第二页按 0 = 全量第 6 位）",
     "#   9/8/7/6 = 固定（替换）当前页第 2/3/4/5 候选为首选并上屏",
     "#   次选及以后列仅手动编辑；pin_filter.lua 按位次重排（列词提到对应",
     "#   位次，空位原序补位），并给固定词 comment 追加 📌。固定优先于",
@@ -141,17 +142,22 @@ local function unpin_first(path, input)
     return true
 end
 
--- 固定（替换）当前显示页第 n 候选为首选并上屏该候选（2026-12-07 页相对）
--- 页基准与 selector 数字选重同式：page_start = ⌊selected_index/页大小⌋×页大小
--- （翻页键 = 高亮整页移动，selected_index 所在页即当前显示页）。
-local function pin_and_commit(ctx, env, input, n)
-    local seg = ctx.composition:back()
-    if not seg then return 2 end
+-- 当前显示页起始绝对索引（与 selector 数字选重同式）：
+-- page_start = ⌊selected_index/页大小⌋×页大小（翻页键 = 高亮整页移动，
+-- selected_index 所在页即当前显示页）
+local function page_start_idx(ctx, env, seg)
     local ps = env.engine.schema.config:get_int("menu/page_size")
     if not ps or ps < 1 then ps = 5 end
     local sel = seg.selected_index or 0
     if sel < 0 then sel = 0 end
-    local abs_idx = math.floor(sel / ps) * ps + (n - 1)
+    return math.floor(sel / ps) * ps
+end
+
+-- 固定（替换）当前显示页第 n 候选为首选并上屏该候选（2026-12-07 页相对）
+local function pin_and_commit(ctx, env, input, n)
+    local seg = ctx.composition:back()
+    if not seg then return 2 end
+    local abs_idx = page_start_idx(ctx, env, seg) + (n - 1)
     -- 存在核验：highlight 会把越界索引夹到全量候选末尾——夹后位置 ≠ 目标
     -- = 当前页第 n 位不存在 → 还原高亮、吞键不动作（不夹位误固定别的词）
     local before = seg.selected_index or 0
@@ -197,9 +203,16 @@ local function processor(key_event, env)
     if input == "" then return 2 end
 
     if rep == "0" then
-        -- 0 = 切换键：已有固定首选 → 解除（不上屏）；无 → 固定第 1 项并上屏
-        if unpin_first(get_pin_file(), input) then
-            return 1
+        -- 0 = 切换键（2026-12-07 收窄）：仅"第 1 页 + 首选位已有固定"才解除
+        -- （不上屏）；其余一律固定当前页第 1 位并上屏（第二页按 0 = 固定
+        -- 全量第 6 位，即第二页显示的第 1 位）
+        if page_start_idx(ctx, env, seg) == 0 then
+            local rows = load_all(get_pin_file())
+            local row = rows[input]
+            if row and row[1] and row[1] ~= "" then
+                unpin_first(get_pin_file(), input)
+                return 1
+            end
         end
         return pin_and_commit(ctx, env, input, 1)
     end
