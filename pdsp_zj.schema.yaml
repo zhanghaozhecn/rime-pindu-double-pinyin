@@ -1,0 +1,222 @@
+# Rime schema
+# encoding: utf-8
+#
+# 拼读双拼 · 整句模式（pdsp_zj）
+# 词典：地球拼音 terra_pinyin（数字声调拼音）
+# 通过 speller/algebra 把每个数字声调音节转换为拼读双拼的 2 码
+# （第 1 码 = 声介键，第 2 码 = 韵调键）；无简拼，每音节固定 2 码。
+# 规范源：配置文件/pdsp_zj.schema.yaml
+
+schema:
+  schema_id: pdsp_zj
+  name: 拼读双拼·整句
+  version: "20261217"
+  author:
+  description: |
+    拼读双拼整句模式：地球拼音词典经 algebra 转换为每音节 2 码。
+    51 声介，44 韵调（+ong-eng）
+
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 西文 ]
+  - name: full_shape
+    states: [ 半角, 全角 ]
+  - name: ascii_punct
+    states: [ 。，, ．， ]
+
+engine:
+  processors:
+    - ascii_composer
+    - recognizer
+    - key_binder
+    - speller
+    - punctuator
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - ascii_segmentor
+    - matcher
+    - abc_segmentor
+    - punct_segmentor
+    - fallback_segmentor
+  translators:
+    - punct_translator
+    - script_translator
+  filters:
+    - simplifier
+    - uniquifier
+
+speller:
+  alphabet: 'abcdefghijklmnopqrstuvwxyz'
+  delimiter: " '"
+  #编码唯一自动上屏
+  auto_select: false
+  algebra:
+    - xform/(?<![a-z])eh(\d)/ei$1/
+    - xform/5/1/
+    - xform/(?<![a-z])m(\d)/mu$1/
+    - xform/(?<![a-z])(h?)[nm](g?)(\d)/$1en$2$3/
+    - xform/(?<![a-z])fiao(\d)/fao$1/
+    - xform/(?<![a-z])wong(\d)/weng$1/
+    - xform/yu/v/
+    - xform/yi?/i/
+    - xform/wu?/u/
+    - xform/([jqx])u/$1v/
+    - xform/([iuv])n/$1en/
+    - xform/iu(\d)/iou$1/
+    - xform/ui(\d)/uei$1/
+    - xform/(?<![a-z])([aoeiuv])/_$1/
+    - xform/(?<![a-z])(zh|ch|sh|[bpmfdtnlgkhjqxzcsr_])([iuv]?)(.*?\d)(?![a-z0-9])/$1$2|$3/
+    - xform/(?<![a-z|])([bpmf])u\|/$1|/
+    - xform/(?<![a-z|])(zh|ch|sh|[zcsr])i\|/$1|/
+    - xform/\|o(\d)(?![a-z0-9])/|e$1/
+    - xform/\|er(\d)(?![a-z0-9])/|$1/
+    - xform/\|eng(\d)(?![a-z0-9])/|en$1/
+    - xform/\|(\d)(?![a-z0-9])/|_$1/
+    - xform/(?<![a-z|])chu\|/c|/
+    - xform/(?<![a-z|])shu\|/t|/
+    - xform/(?<![a-z|])zhu\|/s|/
+    - xform/(?<![a-z|])_i\|/i|/
+    - xform/(?<![a-z|])_u\|/u|/
+    - xform/(?<![a-z|])_v\|/v|/
+    - xform/(?<![a-z|])bi\|/b|/
+    - xform/(?<![a-z|])ch\|/o|/
+    - xform/(?<![a-z|])cu\|/c|/
+    - xform/(?<![a-z|])di\|/y|/
+    - xform/(?<![a-z|])du\|/d|/
+    - xform/(?<![a-z|])gu\|/r|/
+    - xform/(?<![a-z|])hu\|/h|/
+    - xform/(?<![a-z|])ji\|/j|/
+    - xform/(?<![a-z|])jv\|/g|/
+    - xform/(?<![a-z|])ku\|/k|/
+    - xform/(?<![a-z|])li\|/w|/
+    - xform/(?<![a-z|])lu\|/l|/
+    - xform/(?<![a-z|])lv\|/l|/
+    - xform/(?<![a-z|])mi\|/m|/
+    - xform/(?<![a-z|])ni\|/n|/
+    - xform/(?<![a-z|])nu\|/n|/
+    - xform/(?<![a-z|])nv\|/n|/
+    - xform/(?<![a-z|])pi\|/p|/
+    - xform/(?<![a-z|])qi\|/q|/
+    - xform/(?<![a-z|])qv\|/g|/
+    - xform/(?<![a-z|])ru\|/r|/
+    - xform/(?<![a-z|])sh\|/a|/
+    - xform/(?<![a-z|])su\|/s|/
+    - xform/(?<![a-z|])ti\|/t|/
+    - xform/(?<![a-z|])tu\|/t|/
+    - xform/(?<![a-z|])xi\|/x|/
+    - xform/(?<![a-z|])xv\|/x|/
+    - xform/(?<![a-z|])zh\|/e|/
+    - xform/(?<![a-z|])zu\|/z|/
+    - xform/(?<![a-z|])_\|/o|/
+    - xform/(?<![a-z|])b\|/b|/
+    - xform/(?<![a-z|])c\|/c|/
+    - xform/(?<![a-z|])d\|/d|/
+    - xform/(?<![a-z|])f\|/f|/
+    - xform/(?<![a-z|])g\|/g|/
+    - xform/(?<![a-z|])h\|/h|/
+    - xform/(?<![a-z|])k\|/k|/
+    - xform/(?<![a-z|])l\|/l|/
+    - xform/(?<![a-z|])m\|/m|/
+    - xform/(?<![a-z|])n\|/n|/
+    - xform/(?<![a-z|])p\|/p|/
+    - xform/(?<![a-z|])r\|/r|/
+    - xform/(?<![a-z|])s\|/s|/
+    - xform/(?<![a-z|])t\|/t|/
+    - xform/(?<![a-z|])z\|/z|/
+    - xform/\|ang1(?![a-z0-9])/|y/
+    - xform/\|ang2(?![a-z0-9])/|w/
+    - xform/\|ang3(?![a-z0-9])/|y/
+    - xform/\|ang4(?![a-z0-9])/|h/
+    - xform/\|ong1(?![a-z0-9])/|h/
+    - xform/\|ong2(?![a-z0-9])/|h/
+    - xform/\|ong3(?![a-z0-9])/|h/
+    - xform/\|ong4(?![a-z0-9])/|w/
+    - xform/\|ai1(?![a-z0-9])/|c/
+    - xform/\|ai2(?![a-z0-9])/|c/
+    - xform/\|ai3(?![a-z0-9])/|c/
+    - xform/\|ai4(?![a-z0-9])/|p/
+    - xform/\|an1(?![a-z0-9])/|i/
+    - xform/\|an2(?![a-z0-9])/|i/
+    - xform/\|an3(?![a-z0-9])/|f/
+    - xform/\|an4(?![a-z0-9])/|d/
+    - xform/\|ao1(?![a-z0-9])/|e/
+    - xform/\|ao2(?![a-z0-9])/|e/
+    - xform/\|ao3(?![a-z0-9])/|e/
+    - xform/\|ao4(?![a-z0-9])/|v/
+    - xform/\|ei1(?![a-z0-9])/|q/
+    - xform/\|ei2(?![a-z0-9])/|a/
+    - xform/\|ei3(?![a-z0-9])/|q/
+    - xform/\|ei4(?![a-z0-9])/|z/
+    - xform/\|en1(?![a-z0-9])/|n/
+    - xform/\|en2(?![a-z0-9])/|g/
+    - xform/\|en3(?![a-z0-9])/|b/
+    - xform/\|en4(?![a-z0-9])/|p/
+    - xform/\|ou1(?![a-z0-9])/|u/
+    - xform/\|ou2(?![a-z0-9])/|u/
+    - xform/\|ou3(?![a-z0-9])/|a/
+    - xform/\|ou4(?![a-z0-9])/|t/
+    - xform/\|_1(?![a-z0-9])/|o/
+    - xform/\|_2(?![a-z0-9])/|l/
+    - xform/\|_3(?![a-z0-9])/|j/
+    - xform/\|_4(?![a-z0-9])/|k/
+    - xform/\|a1(?![a-z0-9])/|s/
+    - xform/\|a2(?![a-z0-9])/|s/
+    - xform/\|a3(?![a-z0-9])/|o/
+    - xform/\|a4(?![a-z0-9])/|x/
+    - xform/\|e1(?![a-z0-9])/|a/
+    - xform/\|e2(?![a-z0-9])/|u/
+    - xform/\|e3(?![a-z0-9])/|r/
+    - xform/\|e4(?![a-z0-9])/|m/
+    - xform/\|//
+
+translator:
+  dictionary: terra_pinyin
+  prism: pdsp_zj
+  user_dict: pdsp_zj
+  enable_sentence: true
+  enable_user_dict: true
+  enable_charset_filter: false
+  spelling_hints: 5
+  # 注释显示带调拼音
+  comment_format:
+    - xform ([aeiou])(ng?|r)([12345]) $1$3$2
+    - xform ([aeo])([iuo])([12345]) $1$3$2
+    - xform a1 ā
+    - xform a2 á
+    - xform a3 ǎ
+    - xform a4 à
+    - xform e1 ē
+    - xform e2 é
+    - xform e3 ě
+    - xform e4 è
+    - xform o1 ō
+    - xform o2 ó
+    - xform o3 ǒ
+    - xform o4 ò
+    - xform i1 ī
+    - xform i2 í
+    - xform i3 ǐ
+    - xform i4 ì
+    - xform u1 ū
+    - xform u2 ú
+    - xform u3 ǔ
+    - xform u4 ù
+    - xform v1 ǖ
+    - xform v2 ǘ
+    - xform v3 ǚ
+    - xform v4 ǜ
+    - xform/([nljqxy])v/$1ü/
+    - xform/eh[0-5]?/ê/
+    - xform/([a-z]+)[0-5]?/$1/
+
+key_binder:
+  import_preset: default
+
+punctuator:
+  import_preset: default
+
+recognizer:
+  import_preset: default
